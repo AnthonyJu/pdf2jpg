@@ -1,0 +1,56 @@
+name: 打包发布
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch: # 支持手动触发
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            artifact: PDF转JPG.exe
+          - os: macos-latest
+            artifact: PDF转JPG.app
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 安装依赖
+        run: |
+          pip install PyMuPDF pyinstaller
+
+      - name: 打包 (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          pyinstaller --onefile --windowed --name "PDF转JPG" main.py
+
+      - name: 打包 (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          pyinstaller --onefile --windowed --name "PDF转JPG" main.py
+          cd dist && zip -r PDF转JPG-macOS.zip PDF转JPG.app
+
+      - name: 上传产物 (Windows)
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: PDF转JPG-Windows
+          path: dist/PDF转JPG.exe
+
+      - name: 上传产物 (macOS)
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: PDF转JPG-macOS
+          path: dist/PDF转JPG-macOS.zip
